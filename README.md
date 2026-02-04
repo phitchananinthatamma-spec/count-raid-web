@@ -1,2 +1,2 @@
-# count-raid-web
+# Random-math-game
 Mini-math-game
