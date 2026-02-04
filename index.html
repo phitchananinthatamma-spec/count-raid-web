@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>COUNT RAID Online – ห้องแย่งคะแนนหลักการนับ (2–5 คน)</title>
+
+  <style>
+    :root{
+      --bg1:#02030a;
+      --bg2:#050816;
+      --panel: rgba(255,255,255,0.06);
+      --panel2: rgba(255,255,255,0.08);
+      --border: rgba(255,255,255,0.16);
+      --border2: rgba(255,255,255,0.26);
+
+      /* ตัวหนังสือเข้มชัด */
+      --text:#ffffff;
+      --text2:#f8fafc;
+      --muted:#d1d5db;
+
+      --neon:#38bdf8;
+      --good:#22c55e;
+      --bad:#ef4444;
+      --gold:#fbbf24;
+      --purple:#a78bfa;
+    }
+
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, var(--bg2), var(--bg1));
+      color:var(--text);
+      overflow:hidden;
+    }
+
+    .topbar{
+      position:fixed;
+      top:0; left:0; right:0;
+      padding:12px 14px;
+      display:flex;
+      gap:10px;
+      align-items:center;
+      justify-content:space-between;
+      background: rgba(0,0,0,0.78);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      z-index:10;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.55);
+    }
+
+    .left, .right{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+
+    .pill{
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 12px;
+      display:flex;
+      gap:8px;
+      align-items:center;
+      font-size:14px;
+      white-space:nowrap;
+      font-weight:900;
+      color: var(--text);
+    }
+
+    .btn{
+      border:none;
+      cursor:pointer;
+      padding:10px 12px;
+      border-radius:12px;
+      font-weight:1000;
+      background: var(--neon);
+      color:#04101f;
+      box-shadow: 0 10px 22px rgba(56,189,248,0.20);
+    }
+    .btn.secondary{
+      background: rgba(255,255,255,0.10);
+      color: var(--text);
+      border: 1px solid var(--border2);
+      box-shadow:none;
+    }
+
+    .arena{
+      position:fixed;
+      top:64px; left:0; right:0; bottom:0;
+      overflow:hidden;
+    }
+
+    .panel{
+      position:absolute;
+      left:50%;
+      top:14px;
+      transform:translateX(-50%);
+      width:min(980px, calc(100% - 20px));
+      background: rgba(0,0,0,0.62);
+      border:1px solid var(--border);
+      border-radius:18px;
+      padding:14px;
+      box-shadow: 0 18px 60px rgba(0,0,0,0.55);
+    }
+
+    .titleRow{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      flex-wrap:wrap;
+    }
+
+    .gameTitle{
+      font-weight:1100;
+      letter-spacing:0.2px;
+      font-size:16px;
+      color: var(--text);
+    }
+
+    .tag{
+      font-size:12px;
+      padding:4px 10px;
+      border-radius:999px;
+      border:1px solid rgba(56,189,248,0.30);
+      background: rgba(56,189,248,0.16);
+      color:#e6f9ff;
+      font-weight:1000;
+    }
+
+    .qText{
+      margin-top:10px;
+      font-size:18px;
+      line-height:1.45;
+      font-weight:1000;
+      color: var(--text2);
+    }
+
+    .subText{
+      margin-top:6px;
+      font-size:13px;
+      line-height:1.35;
+      color: var(--muted);
+      font-weight:800;
+    }
+
+    .scoreboard{
+      position:absolute;
+      left:50%;
+      top:158px;
+      transform:translateX(-50%);
+      width:min(980px, calc(100% - 20px));
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      justify-content:center;
+      z-index:2;
+    }
+
+    .playerCard{
+      background: rgba(0,0,0,0.62);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 12px;
+      min-width: 170px;
+      box-shadow: 0 12px 35px rgba(0,0,0,0.45);
+    }
+
+    .pName{
+      font-weight:1100;
+      font-size:14px;
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      align-items:center;
+      color: var(--text);
+    }
+
+    .pScore{
+      margin-top:6px;
+      font-weight:1100;
+      font-size:18px;
+      color: var(--neon);
+    }
+
+    .pMeta{
+      margin-top:4px;
+      font-size:12px;
+      color: var(--muted);
+      font-weight:800;
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+    }
+
+    .cardsLayer{
+      position:absolute;
+      left:0; right:0;
+      top:250px; bottom:0;
+      z-index:1;
+    }
+
+    .card{
+      position:absolute;
+      min-width: 130px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      border: 1px solid var(--border2);
+      background: rgba(255,255,255,0.07);
+      box-shadow: 0 16px 45px rgba(0,0,0,0.55);
+      cursor:pointer;
+      user-select:none;
+      font-weight:1100;
+      text-align:center;
+      transform: translate(-50%, -50%);
+      color: var(--text);
+    }
+    .card small{
+      display:block;
+      margin-top:6px;
+      opacity:0.95;
+      font-weight:1000;
+      color: var(--muted);
+    }
+
+    .card:hover{
+      border-color: rgba(56,189,248,0.95);
+      box-shadow: 0 0 0 2px rgba(56,189,248,0.18), 0 16px 45px rgba(0,0,0,0.55);
+    }
+
+    .card.good{ border-color: rgba(34,197,94,0.95); }
+    .card.bad{ border-color: rgba(239,68,68,0.95); }
+    .card.gold{
+      border-color: rgba(251,191,36,0.95);
+      box-shadow: 0 0 0 2px rgba(251,191,36,0.20), 0 16px 45px rgba(0,0,0,0.55);
+    }
+    .card.steal{
+      border-color: rgba(167,139,250,0.95);
+      box-shadow: 0 0 0 2px rgba(167,139,250,0.18), 0 16px 45px rgba(0,0,0,0.55);
+    }
+    .card.bomb{
+      border-color: rgba(239,68,68,0.95);
+      box-shadow: 0 0 0 2px rgba(239,68,68,0.18), 0 16px 45px rgba(0,0,0,0.55);
+    }
+
+    .toast{
+      position:absolute;
+      left:50%;
+      bottom:18px;
+      transform:translateX(-50%);
+      width:min(980px, calc(100% - 20px));
+      padding:12px 14px;
+      border-radius:16px;
+      border:1px solid var(--border);
+      background: rgba(0,0,0,0.78);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 16px 45px rgba(0,0,0,0.55);
+      font-size:14px;
+      line-height:1.45;
+      display:none;
+      font-weight:900;
+      color: var(--text);
+      z-index:5;
+    }
+    .toast.show{ display:block; }
+
+    .overlay{
+      position:fixed;
+      inset:0;
+      background: rgba(0,0,0,0.70);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      z-index:50;
+      padding:18px;
+    }
+    .modal{
+      width:min(720px, 100%);
+      background: rgba(0,0,0,0.78);
+      border:1px solid var(--border2);
+      border-radius:18px;
+      padding:16px;
+      box-shadow: 0 22px 70px rgba(0,0,0,0.65);
+      color: var(--text);
+    }
+    .modal h2{ margin:0 0 10px; font-weight:1100; }
+    .muted{ color: var(--muted); font-weight:800; }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px;
+      margin-top:10px;
+    }
+    @media(max-width:620px){
+      .grid{ grid-template-columns:1fr; }
+    }
+
+    input, select{
+      width:100%;
+      padding:10px 12px;
+      border-radius:12px;
+      border:1px solid var(--border2);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      outline:none;
+      font-weight:900;
+    }
+
+    .rowBtns{
+      margin-top:12px;
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="topbar">
+    <div class="left">
+      <div class="pill">🏴‍☠️ COUNT RAID Online</div>
+      <div class="pill">⏱️ เวลา: <b id="time">180</b>s</div>
+      <div class="pill">🎯 รอบ: <b id="round">0</b></div>
+      <div class="pill">🏠 ห้อง: <b id="roomTag">-</b></div>
+    </div>
+
+    <div class="right">
+      <button class="btn secondary" id="openLobby">สร้าง/เข้าห้อง</button>
+      <button class="btn" id="startBtn">เริ่ม (Host)</button>
+      <button class="btn secondary" id="leaveBtn">ออกห้อง</button>
+    </div>
+  </div>
+
+  <div class="arena">
+    <div class="panel">
+      <div class="titleRow">
+        <div class="gameTitle">แย่งกด “การ์ดคำตอบ” ให้เร็ว! ตอบถูกได้แต้ม + มีขโมยคะแนน + โบนัส</div>
+        <div class="tag" id="qType">WAITING</div>
+      </div>
+      <div class="qText" id="qText">กด “สร้าง/เข้าห้อง” เพื่อเล่นพร้อมกัน 2–5 คน</div>
+      <div class="subText" id="rulesText">
+        ถูก +15 | ผิด -10 | คนแรกของรอบ +10 | Streak 3 โบนัส +25 | GOLD +40 | STEAL ขโมย +20 | BOMB ถ้ากดผิด -25
+      </div>
+    </div>
+
+    <div class="scoreboard" id="scoreboard"></div>
+    <div class="cardsLayer" id="cardsLayer"></div>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <!-- Lobby Modal -->
+  <div class="overlay" id="lobbyOverlay">
+    <div class="modal">
+      <h2>สร้างห้อง / เข้าห้อง (2–5 คน)</h2>
+      <div class="muted">
+        1 ห้องเล่นได้พร้อมกันสูงสุด 5 คน • Host เป็นคนเริ่มเกม
+      </div>
+
+      <div class="grid">
+        <div>
+          <div class="muted" style="margin-bottom:6px;">ชื่อของคุณ</div>
+          <input id="myName" placeholder="เช่น Mint, Beam, Ploy" />
+        </div>
+
+        <div>
+          <div class="muted" style="margin-bottom:6px;">จำนวนคนในห้อง (Host กำหนด)</div>
+          <select id="roomSize">
+            <option value="2">2 คน</option>
+            <option value="3">3 คน</option>
+            <option value="4">4 คน</option>
+            <option value="5" selected>5 คน</option>
+          </select>
+        </div>
+
+        <div>
+          <div class="muted" style="margin-bottom:6px;">สร้างห้องใหม่</div>
+          <button class="btn" id="createRoomBtn">Create Room</button>
+        </div>
+
+        <div>
+          <div class="muted" style="margin-bottom:6px;">เข้าห้องด้วยโค้ด</div>
+          <input id="joinCode" placeholder="เช่น A7K2" maxlength="6" />
+          <div style="height:8px"></div>
+          <button class="btn secondary" id="joinRoomBtn">Join Room</button>
+        </div>
+      </div>
+
+      <div class="rowBtns">
+        <button class="btn secondary" id="closeLobby">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- End Modal -->
+  <div class="overlay" id="endOverlay">
+    <div class="modal">
+      <h2>จบเกม 🎉</h2>
+      <div class="muted" id="finalText"></div>
+      <div class="rowBtns">
+        <button class="btn" id="playAgainBtn">เล่นใหม่ (Host)</button>
+        <button class="btn secondary" id="closeEnd">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase CDN (No build needed) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
+
+<script>
+  // ========= Firebase Config (จากคุณ) =========
+  const firebaseConfig = {
+    apiKey: "AIzaSyAScwLSlNF1i0cAAT-xadJTFOgGUEsIilk",
+    authDomain: "count-raid-game.firebaseapp.com",
+    databaseURL: "https://count-raid-game-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "count-raid-game",
+    storageBucket: "count-raid-game.firebasestorage.app",
+    messagingSenderId: "887793946867",
+    appId: "1:887793946867:web:14c0c60399fcefc8612786"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+
+  const $ = (id)=>document.getElementById(id);
+
+  // ===== Helpers =====
+  function showToast(html){
+    const t = $("toast");
+    t.innerHTML = html;
+    t.classList.add("show");
+    clearTimeout(t._hide);
+    t._hide = setTimeout(()=>t.classList.remove("show"), 2600);
+  }
+
+  function roomCode(){
+    const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let s="";
+    for(let i=0;i<4;i++) s+=chars[Math.floor(Math.random()*chars.length)];
+    return s;
+  }
+
+  function factorial(n){ let x=1; for(let i=2;i<=n;i++) x*=i; return x; }
+  function nPr(n,r){ return factorial(n)/factorial(n-r); }
+  function nCr(n,r){ return factorial(n)/(factorial(r)*factorial(n-r)); }
+
+  function genTask(seed){
+    // ใช้ seed ทำให้ทุกคนได้โจทย์เดียวกัน
+    let a = seed % 97;
+    function rnd(){
+      a = (a*9301 + 49297) % 233280;
+      return a / 233280;
+    }
+    function rInt(min,max){ return Math.floor(rnd()*(max-min+1))+min; }
+    function pick(arr){ return arr[Math.floor(rnd()*arr.length)]; }
+
+    const type = pick(["AND","OR","PERM","COMB"]);
+    let q=null;
+
+    if(type==="AND"){
+      const x=rInt(3,9), y=rInt(3,9);
+      q={type:"AND", label:"หลักการคูณ", text:`มีทางเลือก A=${x} แบบ และ B=${y} แบบ ถ้าต้องเลือก “ทั้งสองอย่าง” ได้กี่วิธี?`,
+         answer:x*y, explain:`หลักการคูณ: ${x}×${y}=${x*y}`};
+    }
+    if(type==="OR"){
+      const x=rInt(5,12), y=rInt(4,10);
+      const overlap=rInt(0, Math.min(4,x,y));
+      const ans=x+y-overlap;
+      q={type:"OR", label:"หลักการบวก", text:`เลือกได้ “อย่างใดอย่างหนึ่ง” A(${x}) หรือ B(${y}) แต่ซ้ำกัน ${overlap} แบบ รวมได้กี่แบบ?`,
+         answer:ans, explain:`หลักการบวก (มีซ้ำ): ${x}+${y}-${overlap}=${ans}`};
+    }
+    if(type==="PERM"){
+      const n=rInt(5,9), r=rInt(2, Math.min(5,n));
+      const ans=nPr(n,r);
+      q={type:"PERM", label:"Permutation", text:`มี ${n} คน ต้อง “เรียงลำดับ” เลือกมา ${r} คน จะเรียงได้กี่วิธี?`,
+         answer:ans, explain:`${n}P${r} = ${n}!/(${n}-${r})! = ${ans}`};
+    }
+    if(type==="COMB"){
+      const n=rInt(6,11), r=rInt(2, Math.min(5,n-1));
+      const ans=nCr(n,r);
+      q={type:"COMB", label:"Combination", text:`มี ${n} คน ต้อง “เลือกไม่สนใจลำดับ” ${r} คน จะเลือกได้กี่วิธี?`,
+         answer:ans, explain:`${n}C${r} = ${n}!/(${r}!(${n}-${r})!) = ${ans}`};
+    }
+
+    return q;
+  }
+
+  function makeChoices(answer, seed){
+    let a = (seed*7 + 13) % 997;
+    function rnd(){
+      a = (a*9301 + 49297) % 233280;
+      return a / 233280;
+    }
+    function pick(arr){ return arr[Math.floor(rnd()*arr.length)]; }
+
+    const wrong = new Set();
+    while(wrong.size<5){
+      let w = Math.round(answer * pick([0.5,0.75,1.25,1.5,2]) + Math.floor(rnd()*13)-6);
+      if(w<0) w = answer + 7;
+      if(w===answer) continue;
+      wrong.add(w);
+    }
+    const arr = [answer, ...wrong];
+    for(let i=arr.length-1;i>0;i--){
+      const j = Math.floor(rnd()*(i+1));
+      [arr[i],arr[j]]=[arr[j],arr[i]];
+    }
+    return arr.slice(0,6);
+  }
+
+  // ===== Local client state =====
+  let my = {
+    id: "p_" + Math.random().toString(16).slice(2) + Date.now(),
+    name: "",
+    room: "",
+    isHost: false
+  };
+
+  let unsubRoom = null;
+  let gameTimer = null;
+
+  function renderScoreboard(players){
+    const box = $("scoreboard");
+    box.innerHTML = "";
+    const arr = Object.values(players || {});
+    arr.sort((a,b)=> (b.score||0) - (a.score||0));
+    arr.forEach((p)=>{
+      const el = document.createElement("div");
+      el.className = "playerCard";
+      el.innerHTML = `
+        <div class="pName"><span>👤 ${p.name}</span><span style="opacity:.9;font-size:12px;">${p.isHost?"HOST":""}</span></div>
+        <div class="pScore">${(p.score||0)}</div>
+        <div class="pMeta">
+          <span>Streak: ${p.streak||0}</span>
+          <span>${p.ready ? "🟢" : "⚪️"}</span>
+        </div>
+      `;
+      box.appendChild(el);
+    });
+  }
+
+  function clearCards(){ $("cardsLayer").innerHTML=""; }
+
+  function drawCards(round){
+    clearCards();
+    const layer = $("cardsLayer");
+
+    const seed = round.seed;
+    const task = genTask(seed);
+    const choices = makeChoices(task.answer, seed);
+
+    // สุ่มการ์ดพิเศษ 2 ใบต่อรอบ: GOLD / STEAL / BOMB (บางรอบ)
+    const special = [];
+    if(round.roundNo % 2 === 0) special.push({type:"GOLD", label:"GOLD +40"});
+    if(round.roundNo % 3 === 0) special.push({type:"STEAL", label:"STEAL +20"});
+    if(round.roundNo % 4 === 0) special.push({type:"BOMB", label:"BOMB -25 (ถ้าผิด)"});
+
+    // วางการ์ดคำตอบ
+    choices.forEach((val, idx)=>{
+      const el = document.createElement("div");
+      el.className = "card";
+      el.innerHTML = `${val.toLocaleString("th-TH")}<small>กดตอบ</small>`;
+      el.style.left = (10 + Math.random()*80) + "%";
+      el.style.top  = (18 + Math.random()*72) + "%";
+      el.onclick = ()=>tryAnswer(val);
+      layer.appendChild(el);
+    });
+
+    // วางการ์ดพิเศษ
+    special.forEach((s)=>{
+      const el = document.createElement("div");
+      el.className = "card " + (s.type==="GOLD"?"gold": s.type==="STEAL"?"steal":"bomb");
+      el.innerHTML = `🎁 ${s.label}<small>กดเพื่อใช้</small>`;
+      el.style.left = (12 + Math.random()*76) + "%";
+      el.style.top  = (18 + Math.random()*72) + "%";
+      el.onclick = ()=>trySpecial(s.type);
+      layer.appendChild(el);
+    });
+
+    $("qType").textContent = task.label;
+    $("qText").textContent = task.text;
+  }
+
+  async function tryAnswer(value){
+    if(!my.room) return;
+    const roomRef = db.ref("rooms/"+my.room);
+    const snap = await roomRef.get();
+    if(!snap.exists()) return;
+
+    const room = snap.val();
+    if(room.state !== "playing") return;
+
+    const round = room.round;
+    if(!round || round.locked) return;
+
+    const task = genTask(round.seed);
+    const correct = task.answer;
+
+    const myRef = db.ref(`rooms/${my.room}/players/${my.id}`);
+    const mySnap = await myRef.get();
+    if(!mySnap.exists()) return;
+    const me = mySnap.val();
+
+    let delta = 0;
+    let msg = "";
+
+    // คนแรกที่ตอบถูก = lock รอบ
+    if(value === correct){
+      delta += 15;
+
+      // คนแรกของรอบ
+      delta += 10;
+
+      const newStreak = (me.streak||0) + 1;
+      const streakBonus = (newStreak % 3 === 0) ? 25 : 0;
+      delta += streakBonus;
+
+      msg = `✅ ${me.name} ตอบถูกก่อน! +15 +โบนัสคนแรก +10 ${streakBonus?"+โบนัส Streak +25":""}<br/><b>เฉลย:</b> ${task.explain}`;
+
+      // อัปเดตคะแนน + streak + lock round
+      await db.ref().update({
+        [`rooms/${my.room}/players/${my.id}/score`]: (me.score||0) + delta,
+        [`rooms/${my.room}/players/${my.id}/streak`]: newStreak,
+        [`rooms/${my.room}/round/locked`]: true,
+        [`rooms/${my.room}/round/winner`]: my.id,
+        [`rooms/${my.room}/toast`]: {text: msg, at: Date.now()}
+      });
+
+      // รีเซ็ต streak คนอื่น
+      const players = room.players || {};
+      const updates = {};
+      Object.keys(players).forEach(pid=>{
+        if(pid !== my.id){
+          updates[`rooms/${my.room}/players/${pid}/streak`] = 0;
+        }
+      });
+      if(Object.keys(updates).length>0) await db.ref().update(updates);
+
+      // ไป round ถัดไปหลัง 1.2 วิ
+      setTimeout(()=>nextRound(), 1200);
+
+    }else{
+      // ผิด
+      delta -= 10;
+      const newScore = (me.score||0) + delta;
+      msg = `❌ ${me.name} ตอบผิด -10<br/><b>คำตอบที่ถูก:</b> ${correct}<br/><b>เฉลย:</b> ${task.explain}`;
+
+      await db.ref().update({
+        [`rooms/${my.room}/players/${my.id}/score`]: newScore,
+        [`rooms/${my.room}/players/${my.id}/streak`]: 0,
+        [`rooms/${my.room}/toast`]: {text: msg, at: Date.now()}
+      });
+    }
+  }
+
+  async function trySpecial(type){
+    if(!my.room) return;
+    const roomRef = db.ref("rooms/"+my.room);
+    const snap = await roomRef.get();
+    if(!snap.exists()) return;
+
+    const room = snap.val();
+    if(room.state !== "playing") return;
+
+    const myRef = db.ref(`rooms/${my.room}/players/${my.id}`);
+    const mySnap = await myRef.get();
+    if(!mySnap.exists()) return;
+    const me = mySnap.val();
+
+    const players = room.players || {};
+    let msg = "";
+
+    if(type==="GOLD"){
+      const add = 40;
+      await db.ref().update({
+        [`rooms/${my.room}/players/${my.id}/score`]: (me.score||0) + add,
+        [`rooms/${my.room}/toast`]: {text:`💛 ${me.name} ได้ GOLD +40!`, at: Date.now()}
+      });
+      return;
+    }
+
+    if(type==="STEAL"){
+      // ขโมยจากคนคะแนนสูงสุด (ไม่ใช่ตัวเอง)
+      let victimId = null;
+      let best = -999999;
+      Object.keys(players).forEach(pid=>{
+        if(pid===my.id) return;
+        const sc = players[pid].score||0;
+        if(sc > best){
+          best = sc; victimId = pid;
+        }
+      });
+
+      if(!victimId){
+        await db.ref().update({
+          [`rooms/${my.room}/toast`]: {text:`🟣 ${me.name} กด STEAL แต่ไม่มีเหยื่อ 😅`, at: Date.now()}
+        });
+        return;
+      }
+
+      const steal = Math.min(20, Math.max(0, players[victimId].score||0));
+      const victimName = players[victimId].name;
+
+      await db.ref().update({
+        [`rooms/${my.room}/players/${victimId}/score`]: (players[victimId].score||0) - steal,
+        [`rooms/${my.room}/players/${my.id}/score`]: (me.score||0) + steal,
+        [`rooms/${my.room}/toast`]: {text:`🟣 ${me.name} ขโมย ${steal} คะแนนจาก ${victimName}!`, at: Date.now()}
+      });
+      return;
+    }
+
+    if(type==="BOMB"){
+      // BOMB เป็นการเสี่ยง: สุ่ม 50/50 ได้ +30 หรือ -25
+      const win = Math.random() < 0.5;
+      if(win){
+        await db.ref().update({
+          [`rooms/${my.room}/players/${my.id}/score`]: (me.score||0) + 30,
+          [`rooms/${my.room}/toast`]: {text:`💥 ${me.name} กด BOMB แล้วรอด! +30`, at: Date.now()}
+        });
+      }else{
+        await db.ref().update({
+          [`rooms/${my.room}/players/${my.id}/score`]: (me.score||0) - 25,
+          [`rooms/${my.room}/toast`]: {text:`💣 ${me.name} กด BOMB แล้วพัง! -25`, at: Date.now()}
+        });
+      }
+      return;
+    }
+  }
+
+  async function nextRound(){
+    if(!my.room || !my.isHost) return;
+
+    const roomRef = db.ref("rooms/"+my.room);
+    const snap = await roomRef.get();
+    if(!snap.exists()) return;
+    const room = snap.val();
+    if(room.state !== "playing") return;
+
+    const roundNo = (room.round?.roundNo || 0) + 1;
+    const seed = Date.now() % 999999;
+
+    await db.ref().update({
+      [`rooms/${my.room}/round`]: {
+        roundNo,
+        seed,
+        locked:false,
+        winner:""
+      }
+    });
+  }
+
+  async function startAsHost(){
+    if(!my.room || !my.isHost) {
+      showToast("⚠️ ต้องเป็น Host เท่านั้นถึงเริ่มเกมได้");
+      return;
+    }
+
+    const roomRef = db.ref("rooms/"+my.room);
+    const snap = await roomRef.get();
+    if(!snap.exists()) return;
+    const room = snap.val();
+
+    const players = room.players || {};
+    const count = Object.keys(players).length;
+
+    if(count < 2){
+      showToast("⚠️ ต้องมีผู้เล่นอย่างน้อย 2 คน");
+      return;
+    }
+    if(count > (room.maxPlayers||5)){
+      showToast("⚠️ ผู้เล่นเกินจำนวนที่กำหนด");
+      return;
+    }
+
+    await db.ref().update({
+      [`rooms/${my.room}/state`]: "playing",
+      [`rooms/${my.room}/time`]: 180,
+      [`rooms/${my.room}/round`]: {roundNo:1, seed: Date.now()%999999, locked:false, winner:""},
+      [`rooms/${my.room}/toast`]: {text:"🚀 เกมเริ่มแล้ว! แย่งตอบให้ไว!", at: Date.now()}
+    });
+  }
+
+  async function endGame(){
+    if(!my.room || !my.isHost) return;
+    await db.ref().update({
+      [`rooms/${my.room}/state`]: "ended",
+      [`rooms/${my.room}/toast`]: {text:"🏁 หมดเวลา! จบเกม!", at: Date.now()}
+    });
+  }
+
+  function listenRoom(code){
+    if(unsubRoom) unsubRoom.off();
+
+    const ref = db.ref("rooms/"+code);
+    unsubRoom = ref;
+
+    ref.on("value", (snap)=>{
+      if(!snap.exists()) return;
+      const room = snap.val();
+
+      $("roomTag").textContent = code;
+      $("time").textContent = room.time ?? 180;
+      $("round").textContent = room.round?.roundNo ?? 0;
+
+      renderScoreboard(room.players || {});
+
+      // toast sync
+      if(room.toast && room.toast.text){
+        showToast(room.toast.text);
+      }
+
+      if(room.state === "waiting"){
+        $("qType").textContent = "WAITING";
+        $("qText").textContent = `รอผู้เล่นเข้าห้อง... (${Object.keys(room.players||{}).length}/${room.maxPlayers})`;
+        clearCards();
+      }
+
+      if(room.state === "playing"){
+        const r = room.round;
+        if(r){
+          drawCards(r);
+        }
+      }
+
+      if(room.state === "ended"){
+        clearCards();
+        showEnd(room.players||{});
+      }
+    });
+  }
+
+  function showEnd(players){
+    $("endOverlay").style.display="flex";
+    const arr = Object.values(players);
+    arr.sort((a,b)=>(b.score||0)-(a.score||0));
+    const winner = arr[0];
+
+    $("finalText").innerHTML = `
+      🏆 ผู้ชนะ: <b>${winner?winner.name:"-"}</b> (${winner?winner.score:0} คะแนน)<br/><br/>
+      ตารางคะแนน:<br/>
+      ${arr.map((p,i)=>`${i+1}) <b>${p.name}</b> — ${p.score||0} คะแนน`).join("<br/>")}
+    `;
+  }
+
+  async function createRoom(){
+    const name = $("myName").value.trim();
+    if(!name){ alert("กรุณาใส่ชื่อก่อน"); return; }
+
+    const maxPlayers = Number($("roomSize").value);
+    const code = roomCode();
+
+    my.name = name;
+    my.room = code;
+    my.isHost = true;
+
+    const roomRef = db.ref("rooms/"+code);
+
+    await roomRef.set({
+      createdAt: Date.now(),
+      state: "waiting",
+      maxPlayers,
+      time: 180,
+      hostId: my.id,
+      toast: {text:`🏠 ห้อง ${code} ถูกสร้างแล้ว!`, at: Date.now()},
+      players: {
+        [my.id]: {name: my.name, score:0, streak:0, ready:true, isHost:true}
+      }
+    });
+
+    // auto remove on disconnect
+    roomRef.child("players/"+my.id).onDisconnect().remove();
+
+    listenRoom(code);
+    $("lobbyOverlay").style.display="none";
+    showToast(`✅ สร้างห้องแล้ว: <b>${code}</b> ส่งให้เพื่อนเข้ามาเลย`);
+  }
+
+  async function joinRoom(){
+    const name = $("myName").value.trim();
+    const code = $("joinCode").value.trim().toUpperCase();
+
+    if(!name){ alert("กรุณาใส่ชื่อก่อน"); return; }
+    if(!code){ alert("กรุณาใส่โค้ดห้อง"); return; }
+
+    const roomRef = db.ref("rooms/"+code);
+    const snap = await roomRef.get();
+    if(!snap.exists()){
+      alert("ไม่พบห้องนี้ ❌");
+      return;
+    }
+
+    const room = snap.val();
+    const players = room.players || {};
+    const count = Object.keys(players).length;
+
+    if(count >= (room.maxPlayers||5)){
+      alert("ห้องเต็มแล้ว ❌");
+      return;
+    }
+    if(room.state !== "waiting"){
+      alert("เกมเริ่มไปแล้ว เข้าห้องไม่ได้ ❌");
+      return;
+    }
+
+    my.name = name;
+    my.room = code;
+    my.isHost = false;
+
+    await db.ref().update({
+      [`rooms/${code}/players/${my.id}`]: {name: my.name, score:0, streak:0, ready:true, isHost:false},
+      [`rooms/${code}/toast`]: {text:`👋 ${my.name} เข้าห้องแล้ว!`, at: Date.now()}
+    });
+
+    roomRef.child("players/"+my.id).onDisconnect().remove();
+
+    listenRoom(code);
+    $("lobbyOverlay").style.display="none";
+    showToast(`✅ เข้าห้อง <b>${code}</b> แล้ว!`);
+  }
+
+  async function leaveRoom(){
+    if(!my.room) return;
+    const code = my.room;
+
+    // remove me
+    await db.ref(`rooms/${code}/players/${my.id}`).remove();
+
+    // stop listening
+    if(unsubRoom) unsubRoom.off();
+    unsubRoom = null;
+
+    my.room = "";
+    my.isHost = false;
+
+    $("roomTag").textContent = "-";
+    $("qType").textContent = "WAITING";
+    $("qText").textContent = "กด “สร้าง/เข้าห้อง” เพื่อเล่นพร้อมกัน 2–5 คน";
+    $("round").textContent = "0";
+    $("time").textContent = "180";
+    $("scoreboard").innerHTML = "";
+    clearCards();
+
+    showToast("ออกห้องแล้ว ✅");
+  }
+
+  // Host timer sync
+  function startHostTimer(){
+    if(gameTimer) clearInterval(gameTimer);
+    gameTimer = setInterval(async ()=>{
+      if(!my.room || !my.isHost) return;
+
+      const ref = db.ref("rooms/"+my.room);
+      const snap = await ref.get();
+      if(!snap.exists()) return;
+
+      const room = snap.val();
+      if(room.state !== "playing") return;
+
+      let t = room.time ?? 180;
+      t -= 1;
+
+      if(t <= 0){
+        await db.ref().update({[`rooms/${my.room}/time`]: 0});
+        await endGame();
+      }else{
+        await db.ref().update({[`rooms/${my.room}/time`]: t});
+      }
+    }, 1000);
+  }
+
+  // UI events
+  $("openLobby").onclick = ()=> $("lobbyOverlay").style.display="flex";
+  $("closeLobby").onclick = ()=> $("lobbyOverlay").style.display="none";
+
+  $("createRoomBtn").onclick = createRoom;
+  $("joinRoomBtn").onclick = joinRoom;
+
+  $("startBtn").onclick = async ()=>{
+    await startAsHost();
+    startHostTimer();
+  };
+
+  $("playAgainBtn").onclick = async ()=>{
+    if(!my.isHost){
+      showToast("⚠️ Host เท่านั้นที่เริ่มใหม่ได้");
+      return;
+    }
+    await db.ref().update({
+      [`rooms/${my.room}/state`]: "waiting",
+      [`rooms/${my.room}/time`]: 180,
+      [`rooms/${my.room}/toast`]: {text:"🔁 รีเซ็ตห้องแล้ว! รอผู้เล่นพร้อม", at: Date.now()}
+    });
+    $("endOverlay").style.display="none";
+  };
+
+  $("closeEnd").onclick = ()=> $("endOverlay").style.display="none";
+  $("leaveBtn").onclick = leaveRoom;
+
+  // initial
+  $("roomTag").textContent = "-";
+</script>
+
+</body>
+</html>
